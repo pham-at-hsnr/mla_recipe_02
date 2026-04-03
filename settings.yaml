@@ -1,0 +1,5 @@
+# Exercise settings file
+
+matrix:
+  map: "straight_duckies"
+  vehicle: "map_0/vehicle_0"
