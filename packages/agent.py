@@ -28,29 +28,8 @@ from turbojpeg import TurboJPEG
 from dt_computer_vision.ground_projection import GroundProjector
 
 from solution.model import MLModel
+from solution.student_distance_estimator import DistanceEstimator
 from solution.config import DATA_COLLECTION_ROOT, SAVE_EVERY_N_FRAMES, MAX_LOG_IMAGES
-
-
-def draw_detections(img, detections):
-    # Make a copy so the original isn't modified
-    out = img.copy()
-
-    for det in detections:
-        x1, y1, x2, y2, score = det[:5]
-
-        # Draw bounding box
-        cv2.rectangle(out, (int(x1), int(y1)), (int(x2), int(y2)),
-                      color=(0, 255, 0), thickness=2)
-
-        # Label with score (rounded to 2 decimals)
-        label = f"{score:.2f}"
-
-        # Choose a location slightly above the top-left corner
-        cv2.putText(out, label, (int(x1), int(y1) - 5),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.6, (0, 255, 0), 2, cv2.LINE_AA)
-
-    return out
 
 
 class MLAgent(Node):
@@ -76,6 +55,7 @@ class MLAgent(Node):
         self.camera_info: Optional[Camera] = None
         self.camera: Optional[CameraModel] = None
         self.model = MLModel()
+        self.distance_estimator = DistanceEstimator()
         # register sigint handler
         signal.signal(signal.SIGINT, self._sigint_handler)
         self._jpeg = TurboJPEG()
@@ -91,7 +71,41 @@ class MLAgent(Node):
         self.output_dir = DATA_COLLECTION_ROOT
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
+    def draw_detections(self, img, detections):
+        # Make a copy so the original isn't modified
+        out = img.copy()
 
+        for det in detections:
+            x1, y1, x2, y2, score = det[:5]
+
+            # Draw bounding box
+            cv2.rectangle(out, (int(x1), int(y1)), (int(x2), int(y2)),
+                        color=(0, 255, 0), thickness=2)
+
+            # Label with score (rounded to 2 decimals)
+            label = f"{score:.2f}"
+
+            # Choose a location slightly above the top-left corner
+            cv2.putText(out, label, (int(x1), int(y1) - 5),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.6, (0, 255, 0), 2, cv2.LINE_AA)
+            
+            distance = self.distance_estimator.estimate_distance(x2 - x1, y2 - y1)
+            
+            # draw line from ego vehicle to the detected object
+            center_x = int((x1 + x2) / 2)
+            center_y = int((y1 + y2) / 2)
+            cv2.line(out, (self.camera.width // 2, self.camera.height), (center_x, center_y), color=(255, 0, 0), thickness=2)
+            
+            # label with distance
+            distance_label = f"{distance:.2f}m"
+            cv2.putText(out, distance_label, (int(x1), int(y1) - 25),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.6, (255, 0, 0), 2, cv2.LINE_AA)
+
+
+        return out
+    
     async def save_camera_intrinsics(self, rdata: RawData):
         try:
             camera: CameraIntrinsicCalibration = CameraIntrinsicCalibration.from_rawdata(rdata)
