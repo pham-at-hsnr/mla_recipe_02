@@ -210,7 +210,7 @@ class MLAgent(Node):
 
         [pwm, detections] = self.model.get_wheel_velocities_from_image(rectified_img)
 
-        annotated_img = draw_detections(rectified_img, detections)
+        annotated_img = self.draw_detections(rectified_img, detections)
         raw_img_data = CompressedImage(format="jpeg", data=self._jpeg.encode(annotated_img)).to_rawdata()
         asyncio.run_coroutine_threadsafe(self.obj_img_publisher.publish(raw_img_data),
                                          self._loop)
