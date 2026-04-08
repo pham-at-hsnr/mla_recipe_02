@@ -77,6 +77,7 @@ class MLAgent(Node):
 
         for det in detections:
             x1, y1, x2, y2, score = det[:5]
+            distance = float(det[6]) if len(det) > 6 else self.distance_estimator.estimate_distance(x2 - x1, y2 - y1)
 
             # Draw bounding box
             cv2.rectangle(out, (int(x1), int(y1)), (int(x2), int(y2)),
@@ -89,9 +90,7 @@ class MLAgent(Node):
             cv2.putText(out, label, (int(x1), int(y1) - 5),
                         cv2.FONT_HERSHEY_SIMPLEX,
                         0.6, (0, 255, 0), 2, cv2.LINE_AA)
-            
-            distance = self.distance_estimator.estimate_distance(x2 - x1, y2 - y1)
-            
+
             # draw line from ego vehicle to the detected object
             center_x = int((x1 + x2) / 2)
             center_y = int((y1 + y2) / 2)
@@ -99,7 +98,7 @@ class MLAgent(Node):
             
             # label with distance
             distance_label = f"{distance:.2f}m"
-            cv2.putText(out, distance_label, (int(x1), int(y1) - 25),
+            cv2.putText(out, distance_label, (int(x2) + 8, int(y1) + 20),
                         cv2.FONT_HERSHEY_SIMPLEX,
                         0.6, (255, 0, 0), 2, cv2.LINE_AA)
 
